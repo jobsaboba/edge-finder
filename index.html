@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b13">
+<meta name="description" content="Edge Finder — compare live Ladbrokes football odds with a sharp no-vig fair line, size +EV singles with fractional Kelly and track your closing-line value.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Edge Finder">
+<title>Edge Finder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="efg" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#22d3ee"/>
+          <stop offset="1" stop-color="#34d399"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="22" fill="none" stroke="url(#efg)" stroke-width="5"/>
+      <circle cx="32" cy="32" r="11" fill="none" stroke="url(#efg)" stroke-width="3.5" opacity=".85"/>
+      <circle cx="32" cy="32" r="4" fill="#ecfeff"/>
+      <path d="M14 48 L49 13" stroke="#f0fdfa" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M40 11 L52 10 L51 22 Z" fill="#f0fdfa"/>
+    </svg>
+    <div class="brandtxt">
+      <span class="bt">Edge Finder</span>
+      <small>sharp line · ladbrokes value · CLV</small>
+    </div>
+  </div>
+  <div class="topbtns">
+    <button id="installBtn" class="iconbtn" hidden title="Install app" aria-label="Install app">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<!-- ===================================================================== VALUE -->
+<section id="tab-value" class="tab" role="tabpanel" aria-label="Value board">
+
+  <div id="demoBanner" class="banner demo" hidden>
+    <div>
+      <b>DEMO MODE.</b> <span id="demoBannerText">Sample fixtures and made-up prices — not live odds.</span>
+    </div>
+    <button class="minibtn" data-act="demo-exit">Exit demo</button>
+  </div>
+
+  <div id="welcomeCard" class="card welcome" hidden>
+    <span class="eyebrow">Start here</span>
+    <h1 class="hero-h1">Only bet when the price is wrong.</h1>
+    <p class="lede">Edge Finder pulls live football odds and builds a sharp, no-vig fair line from <b>Pinnacle</b>, <b>Betfair Exchange</b> and <b>Smarkets</b>. It flags only the <b>Ladbrokes</b> prices that beat that line by your threshold, sizes the stake with fractional Kelly, and tracks whether you beat the closing line.</p>
+    <ol class="steps">
+      <li><b>Get a free API key</b> from The Odds API — 500 credits a month, no card.</li>
+      <li><b>Paste it in Setup</b> and pick your leagues.</li>
+      <li><b>Refresh odds.</b> Each league refresh costs 1 credit; the league list is free.</li>
+    </ol>
+    <button class="primary" data-act="go-setup">Add your API key</button>
+    <div class="btnrow">
+      <button class="btn ghost" data-act="demo-start">Preview demo board</button>
+      <a class="btn ghost linkbtn" href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener">Get a free key ↗</a>
+    </div>
+    <p class="fine left">No accas, no loss-chasing, no guarantees. If a price is not +EV, the app tells you to pass. 18+.</p>
+  </div>
+
+  <div id="statusCard" class="card statuscard" hidden>
+    <div class="statusrow">
+      <div class="statusleft">
+        <span class="eyebrow" id="freshEyebrow">Odds board</span>
+        <b id="freshness" class="freshtext">—</b>
+        <span id="staleNote" class="stalenote" hidden>Prices may have moved — refresh</span>
+      </div>
+      <button id="refreshBtn" class="btn refreshbtn" data-act="refresh"><span id="refreshLabel">Refresh odds</span></button>
+    </div>
+    <p id="quotaLine" class="fine left"></p>
+    <div id="boardNote" class="banner warn" hidden></div>
+  </div>
+
+  <div id="boardSummary" class="summary3" hidden>
+    <div class="s3"><span>Value bets</span><b id="bsValue" class="mint">0</b><small id="bsThreshold">at +3% EV or more</small></div>
+    <div class="s3"><span>Best edge</span><b id="bsBest">—</b><small>vs sharp fair line</small></div>
+    <div class="s3"><span>Fixtures</span><b id="bsFixtures">0</b><small id="bsLeagues">—</small></div>
+  </div>
+
+  <div id="boardFilters" hidden>
+    <div class="fchips" id="modeChips" role="group" aria-label="Filter fixtures">
+      <button class="fchip on" data-act="mode" data-mode="value">Value only</button>
+      <button class="fchip" data-act="mode" data-mode="all">All fixtures</button>
+      <button class="fchip" data-act="mode" data-mode="today">Today</button>
+    </div>
+    <div class="lchips" id="leagueFilter" role="group" aria-label="Filter by league"></div>
+  </div>
+
+  <div id="fixtureList" class="fxlist"></div>
+  <div id="boardEmpty" class="card emptycard" hidden></div>
+
+  <p class="fine" id="valueFine" hidden>A positive edge is an estimate, not a win. Prices move in seconds and an API snapshot can lag. Singles only. 18+.</p>
+</section>
+
+<!-- ====================================================================== BETS -->
+<section id="tab-bets" class="tab" role="tabpanel" aria-label="My bets" hidden>
+  <div id="bankHero" class="card bankhero"></div>
+  <div id="betStats" class="statgrid"></div>
+  <div class="fchips" id="betFilters" role="group" aria-label="Filter bets"></div>
+  <div id="betList" class="betlist"></div>
+  <p class="fine left" id="clvFine">CLV = odds taken × closing fair probability − 1. A closing fair price is either the last sharp fair line the app saw before kick-off (a proxy) or the closing figure you enter. Beating the close is the best evidence of edge, but 100+ bets are needed before it means much.</p>
+</section>
+
+<!-- ===================================================================== SETUP -->
+<section id="tab-setup" class="tab" role="tabpanel" aria-label="Setup" hidden>
+  <div id="keyCard" class="card"></div>
+  <div id="quotaCard" class="card"></div>
+  <div id="leagueCard" class="card"></div>
+  <div id="stakeCard" class="card"></div>
+  <div id="dataCard" class="card"></div>
+
+  <div class="card method" id="methodCard">
+    <div class="cardhead">
+      <span class="eyebrow">Method &amp; limits</span>
+      <span class="badge">the honest version</span>
+    </div>
+    <p class="lede small">Edge Finder only flags a bet when the price you can take beats a sharp, no-vig fair price by at least your threshold. That is a calculated edge — not a guaranteed winner.</p>
+
+    <details open>
+      <summary>The sharp fair line</summary>
+      <p>Each refresh pulls a 1X2 (match result) snapshot from The Odds API for seven bookmakers: <b>Ladbrokes</b>, <b>Pinnacle</b>, <b>Betfair Exchange</b>, <b>Smarkets</b>, plus Paddy Power, William Hill and Coral for market context. The fair line uses only the sharp books.</p>
+      <p>For each sharp book the margin is removed proportionally: <code>p = (1/odds) ÷ Σ(1/odds)</code>. The no-vig probabilities are then averaged with weights <b>Pinnacle 60%</b>, <b>Betfair Exchange 25%</b>, <b>Smarkets 15%</b>, renormalised over whichever books priced that match. <b>Fair odds = 1 / fair probability</b>.</p>
+      <p>Soft bookmakers and Ladbrokes never enter the fair line. Exchange prices are back prices (lay odds are ignored). No-vig is an estimate: different margin-removal methods differ by fractions of a percent, and Pinnacle's public prices can lag the wider market slightly.</p>
+    </details>
+
+    <details>
+      <summary>Edge, threshold and staking</summary>
+      <p><code>EV% = (fair probability × price − 1) × 100</code>. A price is only flagged when EV is at least your threshold (default <b>+3%</b>) — a smaller edge is eaten by price movement and model error.</p>
+      <p>The suggested stake is <b>fractional Kelly</b>: <code>full Kelly = (p × odds − 1) ÷ (odds − 1)</code>, then multiplied by your Kelly fraction (default quarter Kelly) and capped at a fixed % of your available bankroll (default 3%). The available bankroll is your opening bank plus settled profit, minus stakes already tied up in active bets. Stakes are floored to the penny.</p>
+      <p><b>Singles only.</b> Doubles and accas multiply both prices and the bookmaker's margin; a +EV single plus another +EV single does not make a good acca. There is no loss-chasing ladder here.</p>
+    </details>
+
+    <details>
+      <summary>Closing-line value (CLV)</summary>
+      <p>When you log a bet the app stores the price you took and the sharp fair probability at that moment. Every refresh while the match is still pre-kick-off updates that bet's <b>last sharp fair odds</b>. When you settle, that last-seen figure is offered as the closing fair odds — a proxy, because The Odds API's live endpoint does not return a historic closing snapshot on the free plan. You can overwrite it with the true closing no-vig fair odds.</p>
+      <p><code>CLV = odds taken ÷ closing fair odds − 1</code>. If the market ends up fair at a shorter price than you took, you beat the close. Positive CLV over a large sample is the strongest available evidence that a bettor has an edge; over 10 bets it is mostly luck.</p>
+    </details>
+
+    <details>
+      <summary>API credits</summary>
+      <p>The Odds API's free tier includes <b>500 credits per month</b>. Loading the league list costs nothing. Each odds request here asks for one market (1X2) and seven bookmakers — the API groups up to 10 bookmakers into one region, so <b>one league refresh costs 1 credit</b>. Five leagues refreshed twice a day is about 300 credits a month. The app only refreshes when you tap the button, and shows the credit balance reported by the API.</p>
+    </details>
+
+    <details>
+      <summary>What this app cannot do</summary>
+      <p>It cannot guarantee profit or even that a +EV price is truly +EV: the sharp line may have moved, a bookmaker may have paused or voided a market, or the API snapshot may be stale. Bookmakers limit or close winning accounts. Randomness means a good bet can lose many times in a row. Only stake what you can afford to lose. If gambling stops being fun, contact <b>GamCare</b> on 0808 8020 133 or <b>BeGambleAware</b>.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar" role="tablist" aria-label="Sections">
+  <button class="tabbtn on" data-tab="value" role="tab" aria-selected="true">
+    <span class="tico">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6"/></svg>
+      <span id="valueBadge" class="nbadge" hidden>0</span>
+    </span>
+    <span>Value</span>
+  </button>
+  <button class="tabbtn" data-tab="bets" role="tab" aria-selected="false">
+    <span class="tico">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <span id="betsBadge" class="nbadge" hidden>0</span>
+    </span>
+    <span>My Bets</span>
+  </button>
+  <button class="tabbtn" data-tab="setup" role="tab" aria-selected="false">
+    <span class="tico">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><circle cx="10" cy="12" r="2"/></svg>
+    </span>
+    <span>Setup</span>
+  </button>
+</nav>
+
+<!-- ============================================================ FIXTURE SHEET -->
+<div class="overlay" id="fixtureOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fxTitle">
+    <div class="sheethead">
+      <div class="sheetheadtxt">
+        <span class="eyebrow" id="fxLeague"></span>
+        <h2 id="fxTitle"></h2>
+        <p id="fxKick"></p>
+      </div>
+      <button class="xbtn" id="fxClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheetbody" id="fxBody"></div>
+  </div>
+</div>
+
+<!-- ================================================================ LOG SHEET -->
+<div class="overlay" id="logOverlay" hidden>
+  <div class="sheet short" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+    <div class="sheethead">
+      <div class="sheetheadtxt">
+        <span class="eyebrow">Log bet</span>
+        <h2 id="logTitle"></h2>
+        <p id="logSub"></p>
+      </div>
+      <button class="xbtn" id="logClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheetbody" id="logBody"></div>
+  </div>
+</div>
+
+<!-- ============================================================= SETTLE SHEET -->
+<div class="overlay" id="settleOverlay" hidden>
+  <div class="sheet short" role="dialog" aria-modal="true" aria-labelledby="settleTitle">
+    <div class="sheethead">
+      <div class="sheetheadtxt">
+        <span class="eyebrow">Settle bet</span>
+        <h2 id="settleTitle"></h2>
+        <p id="settleSub"></p>
+      </div>
+      <button class="xbtn" id="settleClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheetbody" id="settleBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

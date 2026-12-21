@@ -1,0 +1,33 @@
+{
+  "name": "Edge Finder — sharp line football value",
+  "short_name": "Edge Finder",
+  "description": "Compare live Ladbrokes football odds with a sharp no-vig fair line, size +EV singles with fractional Kelly and track closing-line value.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050b13",
+  "theme_color": "#050b13",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
